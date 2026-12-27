@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일본 여행 계획</title>
+<style>
+:root{--bg:#eef2f3;--card:#fff;--ink:#17323b;--sub:#5b7078;--line:#d3dde0;--main:#0f6273;--accent:#c8452d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{background:var(--main);color:#fff;padding:32px 16px 28px}
+.wrap{max-width:920px;margin:0 auto}
+header input{color:#fff}
+#title{width:100%;font-size:32px;font-weight:700;padding:4px 0}
+.trip{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:8px}
+.trip input{border-bottom:1px solid #ffffff80;color-scheme:dark}
+nav{position:sticky;top:0;z-index:1;background:var(--card);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;overflow-x:auto;padding:0 8px}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:14px 16px;background:none;white-space:nowrap;color:var(--sub)}
+nav button[aria-selected=true]{color:var(--main);border-color:var(--accent);font-weight:700}
+main{padding:24px 16px 64px}
+section[hidden]{display:none}
+input,select,button{font:inherit;color:inherit}
+input,select{min-width:0;border:1px solid transparent;border-radius:6px;background:transparent;padding:6px 8px}
+main input:hover,main select:hover{border-color:var(--line)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:8px 14px}
+button:hover{border-color:var(--main)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.dayhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dayhead b{color:var(--accent);white-space:nowrap}
+.dayhead input{flex:1;font-weight:700;font-size:18px}
+.date{color:var(--sub);font-size:14px;white-space:nowrap}
+.row{display:grid;gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.sched{grid-template-columns:150px 1fr 1.2fr auto auto}
+.bud{grid-template-columns:1fr 130px 90px 130px auto}
+.pack{grid-template-columns:28px 1fr auto}
+.place{grid-template-columns:100px 1fr 1.4fr auto auto}
+.row .note{color:var(--sub)}
+.del{border:0;background:none;color:var(--sub);padding:6px 10px}
+.del:hover{color:var(--accent)}
+.map{color:var(--main);font-size:14px;white-space:nowrap;padding:6px}
+.add{margin-top:10px;color:var(--main)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.done input[type=text]{text-decoration:line-through;color:var(--sub)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--main)}
+.total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.total strong{font-size:28px;font-variant-numeric:tabular-nums}
+.hint{color:var(--sub);font-size:14px;margin:0 0 12px}
+.tools{display:flex;gap:8px;justify-content:flex-end}
+#warn{color:var(--accent)}
+@media(max-width:640px){
+ #title{font-size:26px}
+ .sched,.place{grid-template-columns:150px 1fr auto}
+ .sched .name,.place .name{grid-column:2/4}
+ .sched .note,.place .note{grid-column:1/4}
+ .sched .map,.place .map{grid-column:1/3}
+ .bud{grid-template-columns:1fr 85px auto}
+ .bud .name{grid-column:1/4}
+ .bud .conv{grid-column:1/3;text-align:left;padding-left:8px}
+}
+@media print{nav,.add,.del,.tools,.map,.hint{display:none!important}section[hidden]{display:block}header{background:none;color:#000;padding:0 16px}header input{color:#000}.row{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <input id="title" aria-label="여행 제목">
+ <div class="trip"><label>출발일 <input type="date" id="start"></label><span id="range">3박 4일 · 혼자</span></div>
+</div></header>
+<nav><div class="wrap" role="tablist" id="tabs"></div></nav>
+<main class="wrap">
+ <p id="warn" role="alert" hidden>이 브라우저에서는 자동 저장이 되지 않아요. 창을 닫으면 수정한 내용이 사라집니다.</p>
+ <section id="schedule" role="tabpanel" aria-label="일정"></section>
+ <section id="budget" role="tabpanel" aria-label="예산" hidden></section>
+ <section id="packing" role="tabpanel" aria-label="준비물" hidden></section>
+ <section id="places" role="tabpanel" aria-label="맛집·장소" hidden></section>
+ <div class="tools"><button id="print">인쇄 / PDF 저장</button><button id="reset">처음 상태로</button></div>
+</main>
+<script>
+const KEY='travel-plan-japan-v1';
+const initial={
+ title:'오사카·교토 혼자 여행',start:'',rate:9.5,
+ days:[
+  {title:'오사카 도착, 난바 산책',items:[
+   ['12:00','간사이 국제공항 도착','입국 심사, 교통카드 준비'],['13:30','난카이 난바역','공항에서 난카이선으로 이동'],
+   ['15:00','숙소 체크인','난바·신사이바시 근처 추천'],['16:30','신사이바시스지 상점가','가볍게 쇼핑'],
+   ['18:30','도톤보리','타코야키, 라멘으로 저녁'],['20:30','호젠지 요코초','조용한 골목 밤 산책']]},
+  {title:'교토 당일치기',items:[
+   ['07:30','교토로 출발','아침 일찍 나서면 덜 붐벼요'],['09:00','후시미 이나리 신사','센본토리이 산책'],
+   ['11:30','니시키 시장','간식 겸 점심'],['13:30','기요미즈데라','니넨자카·산넨자카까지 함께'],
+   ['16:30','기온 거리','찻집에서 휴식, 사유지 골목 촬영 주의'],['18:30','폰토초','저녁 식사 후 오사카로 복귀']]},
+  {title:'오사카 시내 구경',items:[
+   ['09:30','오사카성 공원','천수각과 공원 산책'],['12:30','나카자키초','카페 골목에서 점심'],
+   ['15:00','우메다','백화점, 서점 구경'],['17:00','우메다 스카이빌딩 공중정원','일몰 시간에 맞추기'],
+   ['19:30','신세카이','쿠시카츠로 저녁']]},
+  {title:'마지막 산책과 귀국',items:[
+   ['09:00','난바 야사카 신사','커다란 사자 머리 무대'],['10:30','구로몬 시장','간단한 아침 겸 점심'],
+   ['12:00','숙소에서 짐 찾기','체크아웃은 아침에 미리'],['13:00','간사이 국제공항으로 이동','출발 2~3시간 전 도착'],
+   ['16:00','귀국','항공편 시간에 맞게 수정']]}
+ ].map(d=>({title:d.title,items:d.items.map(([time,name,note])=>({time,name,note}))})),
+ budget:[['왕복 항공권',300000,'KRW'],['숙소 3박',30000,'JPY'],['식비 4일',16000,'JPY'],['교통비',7000,'JPY'],['입장료·체험',5000,'JPY'],['쇼핑',15000,'JPY'],['데이터·여행자보험',25000,'KRW'],['비상금',10000,'JPY']].map(([name,amount,cur])=>({name,amount,cur})),
+ packing:['여권 (유효기간 확인)','항공권·숙소 예약 내역','입국 정보 등록 (Visit Japan Web)','엔화 현금','해외 결제 카드','eSIM 또는 로밍','110V 변환 플러그','보조배터리 (기내 휴대)','상비약','편한 운동화','접이식 우산','세면도구','갈아입을 옷'].map(name=>({name,done:false})),
+ places:[['맛집','도톤보리 라멘','카운터석이 많아 혼밥하기 편함'],['맛집','신세카이 쿠시카츠','소스는 한 번만 찍기'],['카페','나카자키초 카페','오래된 골목의 작은 카페들'],['명소','오사카 가이유칸','비 오는 날 대안']].map(([type,name,note])=>({type,name,note}))
+};
+const fresh=()=>JSON.parse(JSON.stringify(initial));
+const $=id=>document.getElementById(id);
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))||fresh()}catch{data=fresh()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch{$('warn').hidden=false}}
+
+function el(tag,props={},...kids){const e=document.createElement(tag);const{aria,...rest}=props;Object.assign(e,rest);if(aria)e.setAttribute('aria-label',aria);e.append(...kids);return e}
+function field(obj,key,label,cls='',type='text',after){
+ const e=el('input',{type,value:obj[key],className:cls,placeholder:label,aria:label});
+ if(type==='number'){e.min=0;e.step='any'}
+ e.oninput=()=>{obj[key]=type==='number'?Math.max(0,+e.value||0):e.value;save();if(after)after()};
+ return e}
+function choice(obj,key,options,label,after){
+ const e=el('select',{aria:label},...options.map(([v,t])=>el('option',{value:v,textContent:t})));
+ e.value=obj[key];e.onchange=()=>{obj[key]=e.value;save();if(after)after()};return e}
+function del(list,item,draw){return el('button',{className:'del',textContent:'✕',title:'삭제',aria:(item.name||'항목')+' 삭제',onclick(){list.splice(list.indexOf(item),1);save();draw()}})}
+function add(text,list,make,draw,box){return el('button',{className:'add',textContent:text,onclick(){
+ list.push(make());save();draw();
+ const rows=(typeof box==='function'?box():box).querySelectorAll('.row');rows[rows.length-1].querySelector('.name').focus()}})}
+function map(item){const a=el('a',{className:'map',textContent:'지도 ↗',target:'_blank',rel:'noopener'});
+ a.onclick=()=>{a.href=mapUrl(item)};a.href=mapUrl(item);return a}
+const mapUrl=i=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(i.name||'오사카');
+
+function dateOf(i){if(!data.start)return'';const[y,m,d]=data.start.split('-').map(Number);
+ return new Date(y,m-1,d+i).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})}
+function drawSchedule(){
+ $('schedule').replaceChildren(...data.days.map((day,i)=>{
+  const list=el('div');
+  day.items.forEach(it=>{
+   const time=field(it,'time','시간','','time');
+   time.onchange=()=>{day.items.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));save()};
+   time.onblur=()=>{const order=[...list.children].map(r=>r.item);if(order.some((x,n)=>x!==day.items[n]))
+     day.items.forEach(x=>list.append([...list.children].find(r=>r.item===x)))};
+   const row=el('div',{className:'row sched'},time,field(it,'name','장소·할 일','name'),field(it,'note','메모','note'),map(it),del(day.items,it,drawSchedule));
+   row.item=it;list.append(row)});
+  return el('div',{className:'card'},
+   el('div',{className:'dayhead'},el('b',{textContent:(i+1)+'일차'}),field(day,'title','하루 제목'),el('span',{className:'date',textContent:dateOf(i)})),
+   list,add('+ 일정 추가',day.items,()=>({time:'',name:'',note:''}),drawSchedule,()=>$('schedule').children[i]))}))}
+
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+function drawBudget(){
+ const sum=el('strong'),conv=[];
+ const update=()=>{let t=0;data.budget.forEach((b,i)=>{const w=b.amount*(b.cur==='JPY'?data.rate:1);t+=w;conv[i].textContent=won(w)});sum.textContent=won(t)};
+ const rows=data.budget.map((b,i)=>{conv[i]=el('span',{className:'num conv'});
+  return el('div',{className:'row bud'},field(b,'name','항목','name'),field(b,'amount','금액','num','number',update),choice(b,'cur',[['JPY','엔'],['KRW','원']],'통화',update),conv[i],del(data.budget,b,drawBudget))});
+ $('budget').replaceChildren(
+  el('div',{className:'card total'},el('span',{textContent:'예상 총액'}),sum),
+  el('div',{className:'card'},el('p',{className:'hint',textContent:'금액과 환율은 예시예요. 실제 가격과 오늘 환율로 바꿔주세요.'}),
+   el('label',{},'1엔 = ',field(data,'rate','환율','num','number',update),' 원'),
+   ...rows,add('+ 항목 추가',data.budget,()=>({name:'',amount:0,cur:'JPY'}),drawBudget,$('budget'))));
+ update()}
+
+function drawPacking(){
+ const count=el('strong');
+ const update=()=>{count.textContent=data.packing.filter(p=>p.done).length+' / '+data.packing.length};
+ const rows=data.packing.map(p=>{
+  const row=el('div',{className:'row pack'+(p.done?' done':'')});
+  const c=el('input',{type:'checkbox',checked:p.done,aria:p.name+' 챙김'});
+  c.onchange=()=>{p.done=c.checked;row.classList.toggle('done',p.done);save();update()};
+  row.append(c,field(p,'name','준비물','name'),del(data.packing,p,drawPacking));return row});
+ $('packing').replaceChildren(el('div',{className:'card total'},el('span',{textContent:'챙긴 물건'}),count),
+  el('div',{className:'card'},...rows,add('+ 준비물 추가',data.packing,()=>({name:'',done:false}),drawPacking,$('packing'))));
+ update()}
+
+function drawPlaces(){
+ $('places').replaceChildren(el('div',{className:'card'},el('p',{className:'hint',textContent:'가고 싶은 곳을 모아두세요. 영업시간과 휴무일은 지도에서 확인하는 게 좋아요.'}),
+  ...data.places.map(p=>el('div',{className:'row place'},choice(p,'type',['맛집','카페','명소','쇼핑','기타'].map(x=>[x,x]),'종류'),field(p,'name','이름','name'),field(p,'note','메모','note'),map(p),del(data.places,p,drawPlaces))),
+  add('+ 장소 추가',data.places,()=>({type:'맛집',name:'',note:''}),drawPlaces,$('places'))))}
+
+const tabs=[['schedule','일정'],['budget','예산'],['packing','준비물'],['places','맛집·장소']];
+function show(id){tabs.forEach(([t],i)=>{$(t).hidden=t!==id;$('tabs').children[i].setAttribute('aria-selected',t===id)})}
+tabs.forEach(([id,name])=>{const b=el('button',{textContent:name,onclick:()=>show(id)});b.setAttribute('role','tab');b.setAttribute('aria-controls',id);$('tabs').append(b)});
+function drawRange(){$('range').textContent=(data.start?dateOf(0)+' ~ '+dateOf(3)+' · ':'')+'3박 4일 · 혼자'}
+function drawAll(){$('title').value=data.title;$('start').value=data.start;drawRange();drawSchedule();drawBudget();drawPacking();drawPlaces()}
+$('title').oninput=e=>{data.title=e.target.value;save()};
+$('start').onchange=e=>{data.start=e.target.value;save();drawRange();drawSchedule()};
+$('print').onclick=()=>print();
+$('reset').onclick=()=>{if(confirm('수정한 내용을 모두 지우고 처음 상태로 되돌릴까요?')){data=fresh();save();drawAll()}};
+drawAll();show('schedule');save();
+</script>
+</body>
+</html>
